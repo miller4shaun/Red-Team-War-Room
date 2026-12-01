@@ -366,7 +366,8 @@ function lines(host,s,legend){
 function scatter(host,s,legend){
   host.innerHTML='';const fx=FM[s.xkind],fy=FM[s.ykind];const pts=s.pts;
   const H=250,pad={t:12,r:12,b:44,l:56};const W_=Math.max(260,host.clientWidth);const svg=el('svg',{width:W_,height:H,viewBox:`0 0 ${W_} ${H}`},host);
-  const xs=pts.map(p=>p.x),ys=pts.map(p=>p.y);const xt=niceTicks(Math.min(0,...xs),Math.max(...xs),5),yt=niceTicks(Math.min(0,...ys),Math.max(...ys),4);
+  const xs=pts.map(p=>p.x),ys=pts.map(p=>p.y);const ext=(t,mn,mx)=>{const st=(t[1]-t[0])||1;while(t[t.length-1]<mx)t.push(Math.round((t[t.length-1]+st)*100)/100);while(t[0]>mn)t.unshift(Math.round((t[0]-st)*100)/100);return t};
+  const xt=ext(niceTicks(Math.min(0,...xs),Math.max(...xs),5),Math.min(...xs),Math.max(...xs)),yt=ext(niceTicks(Math.min(0,...ys),Math.max(...ys),4),Math.min(...ys),Math.max(...ys));
   const x0=xt[0],x1=xt[xt.length-1],y0=yt[0],y1=yt[yt.length-1];const iw=W_-pad.l-pad.r,ih=H-pad.t-pad.b;
   const X=v=>pad.l+iw*(v-x0)/((x1-x0)||1),Y=v=>pad.t+ih*(1-(v-y0)/((y1-y0)||1));
   yt.forEach(t=>{el('line',{x1:pad.l,x2:W_-pad.r,y1:Y(t),y2:Y(t),stroke:css('--line'),'stroke-width':t===0?1.5:1},svg);const tx=el('text',{x:pad.l-6,y:Y(t)+4,'text-anchor':'end'},svg);tx.textContent=fy(t,true)});
