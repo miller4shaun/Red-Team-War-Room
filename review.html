@@ -1,0 +1,447 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
+<title>Red Team Season Review</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: one 980px reading column; sticky period rail; charts full-column; one card per period. */
+:root{
+  --bg:#f3f4f6; --surface:#ffffff; --sunk:#eceef1; --ink:#16181b; --ink-2:#454b53; --muted:#6a7079; --line:#dcdfe4;
+  --accent:#b51f2c; --accent-ink:#ffffff; --accent-soft:#fbe7e9;
+  --good:#0f7a3d; --good-soft:#e3f3e9; --bad:#c22b2b; --bad-soft:#fbe5e5; --warn:#9a5a00; --warn-soft:#fbf0dc;
+  --t-red:#e34948; --t-blue:#2a78d6; --t-yellow:#eda100; --t-green:#008300; --t-purple:#6250d6;
+  --display:'Barlow Condensed','Arial Narrow',system-ui,sans-serif;
+  --body:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#111315; --surface:#1a1d20; --sunk:#22262a; --ink:#eef0f2; --ink-2:#c3c8cf; --muted:#979ea7; --line:#2f343a;
+  --accent:#ff6b74; --accent-ink:#1a0a0c; --accent-soft:#3a1c20;
+  --good:#4cc27f; --good-soft:#15301f; --bad:#ff7d7d; --bad-soft:#3a1a1a; --warn:#f0b35a; --warn-soft:#33270f;
+  --t-red:#e66767; --t-blue:#3987e5; --t-yellow:#c98500; --t-green:#0ca30c; --t-purple:#9085e9; color-scheme:dark }}
+:root[data-theme="dark"]{
+  --bg:#111315; --surface:#1a1d20; --sunk:#22262a; --ink:#eef0f2; --ink-2:#c3c8cf; --muted:#979ea7; --line:#2f343a;
+  --accent:#ff6b74; --accent-ink:#1a0a0c; --accent-soft:#3a1c20;
+  --good:#4cc27f; --good-soft:#15301f; --bad:#ff7d7d; --bad-soft:#3a1a1a; --warn:#f0b35a; --warn-soft:#33270f;
+  --t-red:#e66767; --t-blue:#3987e5; --t-yellow:#c98500; --t-green:#0ca30c; --t-purple:#9085e9; color-scheme:dark }
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.55;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 64px}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+.wrap{max-width:980px;margin:0 auto;display:flex;flex-direction:column;gap:56px}
+h1,h2,h3{font-family:var(--display);line-height:1.05;margin:0;text-wrap:balance;letter-spacing:.005em}
+h1{font-size:clamp(2.6rem,7vw,4.4rem);font-weight:700;text-transform:uppercase}
+h2{font-size:clamp(1.8rem,4vw,2.4rem);font-weight:700;text-transform:uppercase}
+h3{font-size:1.35rem;font-weight:600}
+p{margin:0;max-width:68ch}
+.eyebrow{font-size:.78rem;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.lead{font-size:1.1rem;color:var(--ink-2)}
+.num{font-variant-numeric:tabular-nums}
+section{display:flex;flex-direction:column;gap:20px;scroll-margin-top:70px}
+.sec-head{display:flex;flex-direction:column;gap:8px}
+/* hero */
+.hero{padding-top:40px;display:flex;flex-direction:column;gap:22px}
+.hero .tag{display:inline-flex;gap:8px;align-items:center;font-weight:600;font-size:.85rem;color:var(--accent)}
+.hero .tag i{width:10px;height:10px;border-radius:2px;background:var(--accent);display:inline-block}
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.tile{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:4px;min-width:0}
+.tile .big{font-family:var(--display);font-size:2.6rem;font-weight:700;line-height:1}
+.tile .big small{font-size:1.2rem;color:var(--muted);font-weight:600}
+.tile .lbl{font-weight:600;font-size:.92rem}
+.tile .sub{font-size:.84rem;color:var(--muted)}
+.tile.key{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.tile.key .sub,.tile.key .big small{color:inherit;opacity:.85}
+@media (max-width:760px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* sticky rail */
+.rail{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);border-bottom:1px solid var(--line);
+  margin-inline:calc(-1 * max(16px,env(safe-area-inset-left,0px)));padding:10px max(16px,env(safe-area-inset-left,0px))}
+.rail-in{max-width:980px;margin:0 auto;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
+.rail a{flex:none;text-decoration:none;color:var(--ink-2);font-weight:600;font-size:.86rem;padding:6px 10px;border-radius:999px;border:1px solid var(--line);background:var(--surface)}
+.rail a:hover{border-color:var(--accent);color:var(--accent)}
+.rail a:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.rail .sep{flex:none;width:1px;background:var(--line);margin:4px 4px}
+/* charts */
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:20px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.panel h3{font-size:1.3rem}
+.panel .cap{font-size:.9rem;color:var(--muted)}
+.chart{width:100%;min-width:0;position:relative}
+.chart svg{display:block;overflow:visible}
+.chart text{font-family:var(--body);fill:var(--muted);font-size:12px}
+.chart .lab{fill:var(--ink);font-weight:600}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:.85rem;color:var(--ink-2)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:14px;height:4px;border-radius:2px;display:inline-block}
+.legend i.sq{width:10px;height:10px;border-radius:2px}
+details.tbl summary{cursor:pointer;font-size:.85rem;color:var(--muted);font-weight:600}
+.tscroll{overflow-x:auto;margin-top:8px}
+table{border-collapse:collapse;font-size:.85rem;font-variant-numeric:tabular-nums;width:100%}
+th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--muted);font-weight:600}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+@media (max-width:760px){.grid2{grid-template-columns:1fr}}
+.tip{position:fixed;z-index:20;pointer-events:none;background:var(--ink);color:var(--bg);font-size:.82rem;padding:8px 10px;border-radius:8px;max-width:240px;line-height:1.4;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+.tip b{font-weight:700}
+/* timeline */
+.phases{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px}
+.ph{display:flex;flex-direction:column;gap:6px;min-width:0}
+.ph .band{height:6px;border-radius:3px;background:var(--line)}
+.ph .p{font-family:var(--display);font-weight:700;font-size:1.4rem}
+.ph .t{font-size:.8rem;color:var(--ink-2);line-height:1.3}
+.ph.learn .band{background:var(--muted)} .ph.grow .band{background:var(--t-blue)} .ph.bet .band{background:var(--warn)} .ph.lead .band{background:var(--accent)}
+@media (max-width:760px){.phases{grid-template-columns:repeat(4,minmax(0,1fr));row-gap:16px}}
+/* scorecard */
+.score{display:grid;grid-template-columns:minmax(110px,1.3fr) repeat(2,minmax(0,1fr));gap:4px;font-size:.9rem}
+.score .h{font-weight:600;color:var(--muted);padding:6px 4px;font-size:.8rem;text-transform:uppercase;letter-spacing:.06em}
+.score .c{padding:10px 8px;border-radius:6px;font-weight:700;text-align:center;font-variant-numeric:tabular-nums}
+.score .k{padding:10px 4px;font-weight:600}
+.r1{background:var(--accent);color:var(--accent-ink)}
+.r2{background:color-mix(in srgb,var(--accent) 62%,var(--surface));color:var(--accent-ink)}
+.r3{background:color-mix(in srgb,var(--accent) 34%,var(--surface));color:var(--ink)}
+.r4{background:color-mix(in srgb,var(--accent) 16%,var(--surface));color:var(--ink)}
+.r5{background:var(--sunk);color:var(--muted)}
+/* period cards */
+.period{background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden;scroll-margin-top:70px}
+.p-head{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:16px;align-items:center;padding:20px 22px;border-bottom:1px solid var(--line)}
+.p-num{font-family:var(--display);font-weight:700;font-size:3.2rem;line-height:.9;color:var(--accent)}
+.p-title{display:flex;flex-direction:column;gap:4px;min-width:0}
+.p-title h3{font-size:1.6rem;text-transform:uppercase}
+.pill{font-size:.78rem;font-weight:700;padding:4px 10px;border-radius:999px;white-space:nowrap;display:inline-flex;gap:6px;align-items:center}
+.pill.good{background:var(--good-soft);color:var(--good)} .pill.bad{background:var(--bad-soft);color:var(--bad)}
+.pill.mixed{background:var(--warn-soft);color:var(--warn)} .pill.base{background:var(--sunk);color:var(--muted)}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-bottom:1px solid var(--line)}
+.stat{padding:12px 22px;display:flex;flex-direction:column;gap:2px;border-right:1px solid var(--line);min-width:0}
+.stat:last-child{border-right:0}
+.stat .v{font-family:var(--display);font-weight:700;font-size:1.6rem;line-height:1.1;font-variant-numeric:tabular-nums}
+.stat .k{font-size:.76rem;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.06em}
+.pos{color:var(--good)} .neg{color:var(--bad)}
+@media (max-width:640px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.stat:nth-child(2){border-right:0}.stat:nth-child(-n+2){border-bottom:1px solid var(--line)}
+  .p-head{grid-template-columns:auto minmax(0,1fr)} .p-head .pill{grid-column:1/-1;justify-self:start}}
+.p-body{padding:20px 22px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px}
+@media (max-width:760px){.p-body{grid-template-columns:1fr}}
+.blk{display:flex;flex-direction:column;gap:6px;min-width:0}
+.blk .k{font-size:.76rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.blk ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px}
+.blk li{max-width:68ch}
+.wd{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;grid-column:1/-1}
+@media (max-width:760px){.wd{grid-template-columns:1fr}}
+.wd .box{border-radius:10px;padding:14px 16px;display:flex;flex-direction:column;gap:8px}
+.wd .ok{background:var(--good-soft)} .wd .no{background:var(--bad-soft)}
+.wd .box .k{display:flex;gap:6px;align-items:center}
+.wd .ok .k{color:var(--good)} .wd .no .k{color:var(--bad)}
+.lesson{grid-column:1/-1;border-left:4px solid var(--accent);padding:4px 0 4px 14px;display:flex;flex-direction:column;gap:4px}
+.lesson p{font-weight:600;font-size:1.05rem}
+.ask{grid-column:1/-1;background:var(--sunk);border-radius:10px;padding:12px 16px;display:flex;flex-direction:column;gap:4px}
+.ask p{font-style:italic;color:var(--ink-2)}
+.note{font-size:.84rem;color:var(--muted)}
+/* themes */
+.themes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+@media (max-width:760px){.themes{grid-template-columns:1fr}}
+.theme{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:18px 20px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.theme h3{font-size:1.25rem;text-transform:uppercase;display:flex;gap:8px;align-items:center}
+.theme ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px}
+.theme.ok h3{color:var(--good)} .theme.no h3{color:var(--bad)} .theme.rep h3{color:var(--warn)} .theme.ls h3{color:var(--accent)}
+.qs{counter-reset:q;display:flex;flex-direction:column;gap:10px;padding:0;margin:0;list-style:none}
+.qs li{counter-increment:q;display:grid;grid-template-columns:2.2rem minmax(0,1fr);gap:8px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.qs li::before{content:counter(q);font-family:var(--display);font-weight:700;font-size:1.5rem;color:var(--accent);line-height:1}
+footer{font-size:.84rem;color:var(--muted);display:flex;flex-direction:column;gap:6px;border-top:1px solid var(--line);padding-top:16px}
+footer a{color:inherit}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
+html{scroll-behavior:smooth}
+</style>
+
+</head>
+<body>
+<div class="wrap">
+<header class="hero">
+  <span class="tag"><i></i>Red Team · MEGA Universe 2 · Tue/Thu 11:00 AM · Periods 4–11</span>
+  <h1>Red Team Season Review</h1>
+  <p class="lead">Every decision we made in the MEGA simulation, what happened, and what we would keep or change. Built from the professor's dashboard and our own decision log so we can review it together.</p>
+  <div class="tiles">
+    <div class="tile key"><span class="lbl">Overall score</span><span class="big num">#2 <small>of 5</small></span><span class="sub">Score 30 across all six winning criteria. Only Blue (23) finished ahead.</span></div>
+    <div class="tile"><span class="lbl">Cumulative profit</span><span class="big num pos">+$406</span><span class="sub">#3 of 5. We led everyone on this through P7.</span></div>
+    <div class="tile"><span class="lbl">Best period</span><span class="big num">P11</span><span class="sub">+$2,872 net profit, our last decision.</span></div>
+    <div class="tile"><span class="lbl">Region 1 at the finish</span><span class="big num">4 × #1</span><span class="sub">First on revenue, morale, share value and CO2.</span></div>
+  </div>
+</header>
+
+<nav class="rail" aria-label="Jump to">
+  <div class="rail-in">
+    <a href="#story">Story</a><a href="#charts">Charts</a><a href="#scorecard">Scorecard</a>
+    <span class="sep"></span>
+    <a href="#p4">P4</a><a href="#p5">P5</a><a href="#p6">P6</a><a href="#p7">P7</a><a href="#p8">P8</a><a href="#p9">P9</a><a href="#p10">P10</a><a href="#p11">P11</a>
+    <span class="sep"></span>
+    <a href="#themes">Themes</a><a href="#discuss">Discuss</a>
+  </div>
+</nav>
+
+<section id="story">
+  <div class="sec-head"><span class="eyebrow">The season at a glance</span><h2>Four phases, eight decisions</h2>
+  <p>We spent three periods learning the market, took on a second region, made one big bet to leave crowded markets, then fought to lead Eco and Region 2 Family. Net profit each period, both regions combined:</p></div>
+  <div class="panel">
+    <div class="phases">
+      <div class="ph learn"><span class="band"></span><span class="p">P4</span><span class="t">Same start as everyone</span></div>
+      <div class="ph learn"><span class="band"></span><span class="p">P5</span><span class="t">Learn: push Image design</span></div>
+      <div class="ph learn"><span class="band"></span><span class="p">P6</span><span class="t">Learn: first profit</span></div>
+      <div class="ph grow"><span class="band"></span><span class="p">P7</span><span class="t">Merger: add Region 2</span></div>
+      <div class="ph bet"><span class="band"></span><span class="p">P8</span><span class="t">Big bet: sell 3 plants</span></div>
+      <div class="ph lead"><span class="band"></span><span class="p">P9</span><span class="t">Lead Eco and R2 Family</span></div>
+      <div class="ph lead"><span class="band"></span><span class="p">P10</span><span class="t">Recession: chase Blue</span></div>
+      <div class="ph lead"><span class="band"></span><span class="p">P11</span><span class="t">Final: run the checklist</span></div>
+    </div>
+    <div class="chart" id="c-np" role="img" aria-label="Red net profit by period"></div>
+    <div class="legend"><span><i class="sq" style="background:var(--good)"></i>Profit</span><span><i class="sq" style="background:var(--bad)"></i>Loss</span></div>
+    <details class="tbl"><summary>Show the numbers</summary><div class="tscroll" id="t-np"></div></details>
+  </div>
+</section>
+
+<section id="charts">
+  <div class="sec-head"><span class="eyebrow">How we compared</span><h2>Red against the field</h2></div>
+  <div class="panel">
+    <h3>Overall standing, period by period</h3>
+    <p class="cap">Rank on the dashboard's overall score, which adds up each team's rank on the six winning criteria (sales revenue, ROCE, retained earnings, morale, share value and CO2) in both regions. Lower score is better, so #1 is at the top.</p>
+    <div class="chart" id="c-rank"></div>
+    <div class="legend" id="lg-rank"></div>
+    <details class="tbl"><summary>Show the numbers</summary><div class="tscroll" id="t-rank"></div></details>
+  </div>
+  <div class="panel">
+    <h3>Cumulative net profit</h3>
+    <p class="cap">Running total of net profit from P4, both regions. Red was ahead of every team through P7; the P8 plant sales dropped us to third.</p>
+    <div class="chart" id="c-cum"></div>
+    <div class="legend" id="lg-cum"></div>
+    <details class="tbl"><summary>Show the numbers</summary><div class="tscroll" id="t-cum"></div></details>
+  </div>
+</section>
+
+<section>
+  <div class="sec-head"><span class="eyebrow">Inside Red</span><h2>Where we made and lost money</h2></div>
+  <div class="panel">
+    <h3>Profit by car line (EBIT, both regions)</h3>
+    <p class="cap">Image earned money every period from P7 on. Eco went from our worst line to our best. Family lost money every period after P6.</p>
+    <div class="grid2" id="c-lines"></div>
+    <details class="tbl"><summary>Show the numbers</summary><div class="tscroll" id="t-lines"></div></details>
+  </div>
+  <div class="grid2">
+    <div class="panel">
+      <h3>Building the wrong number of cars</h3>
+      <p class="cap">Above the line: orders we could not fill. Below: cars left unsold at period end.</p>
+      <div class="chart" id="c-match"></div>
+      <div class="legend"><span><i class="sq" style="background:var(--t-blue)"></i>Lost orders</span><span><i class="sq" style="background:var(--warn)"></i>Unsold cars</span></div>
+      <details class="tbl"><summary>Show the numbers</summary><div class="tscroll" id="t-match"></div></details>
+    </div>
+    <div class="panel">
+      <h3>HR &amp; Quality spending</h3>
+      <p class="cap">Total across both regions. The first jump in P6 paid for itself; the $5,000 in P10 turned a small profit into a loss.</p>
+      <div class="chart" id="c-hr"></div>
+      <details class="tbl"><summary>Show the numbers</summary><div class="tscroll" id="t-hr"></div></details>
+    </div>
+  </div>
+</section>
+
+<section id="scorecard">
+  <div class="sec-head"><span class="eyebrow">Final scorecard · P11</span><h2>Our rank on the six winning criteria</h2>
+  <p>Region 1 is where our strategy worked: first on four of six criteria. Region 2 is where it didn't: we never fixed Family's costs there.</p></div>
+  <div class="panel">
+    <div class="score" id="score"></div>
+    <div class="legend"><span><i class="sq r1"></i>#1</span><span><i class="sq r2"></i>#2</span><span><i class="sq r3"></i>#3</span><span><i class="sq r4"></i>#4</span><span><i class="sq r5"></i>#5</span></div>
+  </div>
+</section>
+
+<section id="periods">
+  <div class="sec-head"><span class="eyebrow">Decision by decision</span><h2>The eight periods</h2>
+  <p>Each card follows the same order: what we decided, why, what happened, what worked, what didn't, the lesson, and a question for our review.</p></div>
+  <div id="cards" style="display:flex;flex-direction:column;gap:24px"></div>
+</section>
+
+<section id="themes">
+  <div class="sec-head"><span class="eyebrow">Across the whole game</span><h2>What it adds up to</h2></div>
+  <div class="themes">
+    <div class="theme ok"><h3>✓ What worked</h3><ul>
+      <li><b>Image was the profit engine.</b> +$8,114 EBIT from P7 to P11, at least +$1,105 every period, with prices rising from $120 to $150.</li>
+      <li><b>Eco became our best line.</b> From −$575 in P4 to +$1,998 in P11, after Blue, Yellow and Green all left Eco in P8.</li>
+      <li><b>We read rival exits early.</b> Blue, Yellow and Green all left Eco in P8, the same period we went all in.</li>
+      <li><b>CO2 and people.</b> #1 on CO2 in both regions and #1 on morale in Region 1 at the finish.</li>
+      <li><b>The P11 checklist.</b> Our cleanest period was also our most profitable.</li>
+    </ul></div>
+    <div class="theme no"><h3>✕ What didn't</h3><ul>
+      <li><b>Family lost $7,409</b> from P7 to P11. It sold volume but never covered its marketing, HR and plant costs.</li>
+      <li><b>Empty plants.</b> Family at 19% and 18% (P7, P8), Eco at 17% (P8) and 38% (P10). Fixed costs per car went up every time.</li>
+      <li><b>Running out of cars.</b> 270 lost orders in P9 alone, mostly Region 2 Low Cost after we sold the plant.</li>
+      <li><b>HR & Quality at $5,000 in P10</b>, almost four times Blue's $1,350.</li>
+      <li><b>Selling the Low Cost plants</b> gave up a line Blue ran at 95% plant use for +$1,508 in P9 alone.</li>
+    </ul></div>
+    <div class="theme rep"><h3>↻ Our repeat mistake</h3><ul>
+      <li><b>MEGA entries that didn't match the plan</b>, three periods running: Family proximity and Image models in P7, Family sliders and a $6,000 facility entry in P8, an unplanned Region 2 HR jump in P9.</li>
+      <li>We added a screen-by-screen checklist after P8. By P11 it was a full tick-box list with screenshots, and that period had no surprises.</li>
+    </ul></div>
+    <div class="theme ls"><h3>→ Lessons we'd carry forward</h3><ul>
+      <li>Demand we create is wasted if we don't have the cars.</li>
+      <li>Winning on volume isn't winning on profit.</li>
+      <li>Build to buyers, not to capacity, and fill the plants we keep.</li>
+      <li>Keep supporting a line until its last car is sold.</li>
+      <li>Check every entry against the plan before submitting.</li>
+    </ul></div>
+  </div>
+</section>
+
+<section id="discuss">
+  <div class="sec-head"><span class="eyebrow">For our review meeting</span><h2>Questions to talk through</h2></div>
+  <ol class="qs">
+    <li>We led cumulative profit after P7. Was selling three plants in P8 the right call made too early, or the wrong call?</li>
+    <li>Region 2 Family sold the most cars in its region in P9, P10 and P11 and lost money each time. When should we have cut it back or left?</li>
+    <li>Blue kept Low Cost and won. What did Blue see in that market that we didn't?</li>
+    <li>"Respect for our people" led to $5,000 of HR spending in P10. How should a team weigh a value against one period's profit?</li>
+    <li>If we had used the P11 checklist from P7 on, which of our losses would it have prevented?</li>
+    <li>We finished #2 overall but #3 on profit. Which of the six criteria did we win on purpose, and which by accident?</li>
+  </ol>
+</section>
+
+<footer>
+  <span>Sources: the professor's <a href="https://king-tuerto.github.io/mega-dashboard/11am-u2.html">MEGA Strategy Dashboard</a> (Tue/Thu 11:00 AM, Universe 2, data through P11) and the Red Team decision log. Net profit is both regions combined, as the dashboard reports it. P10 decisions are read from the results because our P10 entries weren't recorded.</span>
+</footer>
+</div>
+<div class="tip" id="tip" hidden></div>
+
+<script>
+const D = {"periods": ["P4", "P5", "P6", "P7", "P8", "P9", "P10", "P11"], "teams": ["Red", "Blue", "Yellow", "Green", "Purple"], "np": {"Red": [-302, -43, 844, 1364, -3153, 525, -1701, 2872], "Blue": [-302, -164, -831, 257, 270, 5052, 5093, 6560], "Yellow": [-302, -592, 138, -82, -2567, -4639, -1423, -1556], "Green": [-302, -2423, 728, 3045, -1798, -415, 2143, 4078], "Purple": [-302, -1633, -3247, -4497, -6906, -5658, -5741, -500]}, "rev": {"Red": [17700, 26312, 29730, 27610, 27114, 30358, 30098, 33414], "Blue": [17700, 24192, 28952, 29236, 31920, 39594, 41769, 46039], "Yellow": [17700, 23869, 24016, 26446, 23586, 22695, 16818, 14916], "Green": [17700, 26674, 27015, 33272, 29720, 35339, 37235, 40188], "Purple": [17700, 23848, 19012, 27596, 22741, 21328, 19873, 20708]}, "cum": {"Red": [-302, -345, 499, 1863, -1290, -765, -2466, 406], "Blue": [-302, -466, -1297, -1040, -770, 4282, 9375, 15935], "Yellow": [-302, -894, -756, -838, -3405, -8044, -9467, -11023], "Green": [-302, -2725, -1997, 1048, -750, -1165, 978, 5056], "Purple": [-302, -1935, -5182, -9679, -16585, -22243, -27984, -28484]}, "score": {"Red": [6, 8, 11, 17, 34, 26, 33, 30], "Blue": [6, 16, 22, 26, 24, 19, 21, 23], "Yellow": [6, 19, 17, 31, 37, 50, 44, 47], "Green": [6, 23, 14, 16, 26, 34, 32, 34], "Purple": [6, 24, 26, 30, 49, 50, 49, 45]}, "scoreRank": {"Red": [1, 1, 1, 2, 3, 2, 3, 2], "Blue": [1, 2, 4, 3, 1, 1, 1, 1], "Yellow": [1, 3, 3, 5, 4, 4, 4, 5], "Green": [1, 4, 2, 1, 2, 3, 2, 3], "Purple": [1, 5, 5, 4, 5, 4, 5, 4]}, "profitRank": {"Red": [1, 1, 1, 2, 4, 2, 4, 3], "Blue": [1, 2, 4, 3, 1, 1, 1, 1], "Yellow": [1, 3, 3, 4, 3, 4, 3, 5], "Green": [1, 5, 2, 1, 2, 3, 2, 2], "Purple": [1, 4, 5, 5, 5, 5, 5, 4]}, "cumRank": {"Red": [1, 1, 1, 1, 3, 2, 3, 3], "Blue": [1, 2, 3, 4, 2, 1, 1, 1], "Yellow": [1, 3, 2, 3, 4, 4, 4, 4], "Green": [1, 5, 4, 2, 1, 3, 2, 2], "Purple": [1, 4, 5, 5, 5, 5, 5, 5]}, "lines": {"Low Cost": {"ebit": [-228, -130, 5, 636, -860, -374, -29, -29], "orders": [49, 64, 57, 205, 72, 398, 0, 0], "sales": [49, 51, 57, 191, 72, 140, 0, 0], "inv": [2, 1, 0, 42, 141, 1, 1, 1], "price": []}, "Family": {"ebit": [444, 555, 511, -419, -2201, -1166, -3145, -478], "orders": [99, 88, 95, 107, 128, 125, 158, 152], "sales": [99, 88, 95, 107, 126, 117, 115, 143], "inv": [8, 15, 42, 40, 2, 0, 0, 0], "price": []}, "Eco": {"ebit": [-575, -380, 183, 88, -1491, 1260, 17, 1998], "orders": [40, 51, 56, 48, 111, 104, 124, 147], "sales": [40, 51, 56, 48, 74, 104, 124, 147], "inv": [27, 24, 19, 50, 1, 60, 16, 37], "price": []}, "Image": {"ebit": [256, -311, -65, 1755, 1764, 1105, 1756, 1734], "orders": [60, 88, 97, 92, 91, 95, 115, 116], "sales": [60, 67, 85, 85, 91, 91, 100, 95], "inv": [4, 1, 1, 1, 12, 1, 1, 0], "price": []}}, "lost": [0, 34, 12, 21, 39, 270, 58, 30], "leftover": [41, 41, 62, 133, 156, 62, 18, 38], "hr": [150, 225, 1115, 1113, 2080, 3146, 5000, 4000], "debt": [10000, 18000, 18000, 18320, 19020, 15020, 17466, 12254]};
+const P = D.periods, TEAMS = D.teams;
+const TC = {Red:'--t-red',Blue:'--t-blue',Yellow:'--t-yellow',Green:'--t-green',Purple:'--t-purple'};
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const money = v => (v>0?'+':v<0?'−':'')+'$'+Math.abs(Math.round(v)).toLocaleString('en-US');
+const NS='http://www.w3.org/2000/svg';
+function el(tag,attrs,parent){const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(parent)parent.appendChild(e);return e}
+const tip=document.getElementById('tip');
+function showTip(html,ev){tip.innerHTML=html;tip.hidden=false;moveTip(ev)}
+function moveTip(ev){const r=tip.getBoundingClientRect();let x=ev.clientX+14,y=ev.clientY+14;if(x+r.width>innerWidth-8)x=ev.clientX-r.width-14;if(y+r.height>innerHeight-8)y=ev.clientY-r.height-14;tip.style.left=x+'px';tip.style.top=y+'px'}
+function hideTip(){tip.hidden=true}
+function niceTicks(min,max,n){const span=max-min||1;const step0=span/n;const mag=Math.pow(10,Math.floor(Math.log10(step0)));const step=[1,2,2.5,5,10].map(m=>m*mag).find(s=>s>=step0);const t=[];for(let v=Math.floor(min/step)*step;v<=max+1e-9;v+=step)t.push(Math.round(v*100)/100);return t}
+function table(id,head,rows){const h='<table><thead><tr>'+head.map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map(x=>'<td>'+x+'</td>').join('')+'</tr>').join('')+'</tbody></table>';document.getElementById(id).innerHTML=h}
+
+/* vertical bars with zero baseline; values may be negative */
+function bars(host,{values,labels,H=220,color,fmt,tipFn,labelAll=true,pad={t:24,r:8,b:28,l:48}}){
+  host.innerHTML='';const W=Math.max(280,host.clientWidth);const svg=el('svg',{width:W,height:H,viewBox:`0 0 ${W} ${H}`},host);
+  const lo=Math.min(0,...values),hi=Math.max(0,...values);const ticks=niceTicks(lo,hi,4);const y0=Math.min(ticks[0],lo),y1=Math.max(ticks[ticks.length-1],hi);
+  const ih=H-pad.t-pad.b,iw=W-pad.l-pad.r;const Y=v=>pad.t+ih*(1-(v-y0)/(y1-y0));const bw=iw/values.length;
+  ticks.forEach(t=>{el('line',{x1:pad.l,x2:W-pad.r,y1:Y(t),y2:Y(t),stroke:css('--line'),'stroke-width':t===0?1.5:1},svg);const tx=el('text',{x:pad.l-6,y:Y(t)+4,'text-anchor':'end'},svg);tx.textContent=fmt?fmt(t,true):t});
+  values.forEach((v,i)=>{const x=pad.l+i*bw+bw*.2,w=bw*.6;const top=Math.min(Y(v),Y(0)),h=Math.max(1,Math.abs(Y(v)-Y(0)));
+    const r=Math.min(4,w/2,h);const c=typeof color==='function'?color(v,i):color;
+    const path=v>=0?`M${x},${top+h}V${top+r}Q${x},${top} ${x+r},${top}H${x+w-r}Q${x+w},${top} ${x+w},${top+r}V${top+h}Z`:`M${x},${top}V${top+h-r}Q${x},${top+h} ${x+r},${top+h}H${x+w-r}Q${x+w},${top+h} ${x+w},${top+h-r}V${top}Z`;
+    el('path',{d:path,fill:c},svg);
+    if(labelAll){const t=el('text',{x:x+w/2,y:v>=0?top-6:top+h+14,'text-anchor':'middle',class:'lab'},svg);t.textContent=fmt?fmt(v):v}
+    const xl=el('text',{x:x+w/2,y:H-8,'text-anchor':'middle'},svg);xl.textContent=labels[i];
+    const hit=el('rect',{x:pad.l+i*bw,y:pad.t,width:bw,height:ih,fill:'transparent'},svg);
+    hit.addEventListener('pointerenter',e=>showTip(tipFn?tipFn(i):`<b>${labels[i]}</b><br>${fmt?fmt(v):v}`,e));hit.addEventListener('pointermove',moveTip);hit.addEventListener('pointerleave',hideTip)});
+}
+
+/* multi-series lines with crosshair */
+function lines(host,{series,labels,H=300,fmt,invert=false,domain,ticks,legendId,pad={t:16,r:70,b:28,l:52}}){
+  host.innerHTML='';const W=Math.max(300,host.clientWidth);const svg=el('svg',{width:W,height:H,viewBox:`0 0 ${W} ${H}`},host);
+  const all=series.flatMap(s=>s.values);let [lo,hi]=domain||[Math.min(...all),Math.max(...all)];
+  const tk=ticks||niceTicks(lo,hi,5);if(!domain){lo=Math.min(lo,tk[0]);hi=Math.max(hi,tk[tk.length-1])}
+  const ih=H-pad.t-pad.b,iw=W-pad.l-pad.r;const X=i=>pad.l+iw*i/(labels.length-1);const Y=v=>invert?pad.t+ih*(v-lo)/(hi-lo):pad.t+ih*(1-(v-lo)/(hi-lo));
+  tk.forEach(t=>{el('line',{x1:pad.l,x2:W-pad.r,y1:Y(t),y2:Y(t),stroke:css('--line'),'stroke-width':(!invert&&t===0)?1.5:1},svg);const tx=el('text',{x:pad.l-8,y:Y(t)+4,'text-anchor':'end'},svg);tx.textContent=fmt?fmt(t,true):t});
+  labels.forEach((l,i)=>{const t=el('text',{x:X(i),y:H-8,'text-anchor':'middle'},svg);t.textContent=l});
+  const order=[...series].sort((a,b)=>(a.emph?1:0)-(b.emph?1:0));
+  order.forEach(s=>{const c=css(TC[s.name]);const d=s.values.map((v,i)=>(i?'L':'M')+X(i)+','+Y(v)).join('');
+    el('path',{d,fill:'none',stroke:c,'stroke-width':s.emph?3.5:2,'stroke-linejoin':'round','stroke-linecap':'round',opacity:s.emph?1:.85},svg);
+    const li=s.values.length-1;el('circle',{cx:X(li),cy:Y(s.values[li]),r:s.emph?5:4,fill:c,stroke:css('--surface'),'stroke-width':2},svg)});
+  // end labels with simple collision nudging
+  const ends=series.map(s=>({s,y:Y(s.values[s.values.length-1])})).sort((a,b)=>a.y-b.y);
+  for(let i=1;i<ends.length;i++)if(ends[i].y-ends[i-1].y<15)ends[i].y=ends[i-1].y+15;
+  ends.forEach(e=>{const t=el('text',{x:W-pad.r+10,y:e.y+4,class:'lab'},svg);t.textContent=e.s.name+(e.s.endLabel?' '+e.s.endLabel:'');if(e.s.emph)t.setAttribute('style','fill:'+css('--accent')+';font-weight:700')});
+  const cross=el('line',{y1:pad.t,y2:H-pad.b,stroke:css('--muted'),'stroke-dasharray':'3 3',opacity:0},svg);
+  const hit=el('rect',{x:pad.l,y:pad.t,width:iw,height:ih,fill:'transparent'},svg);
+  const mv=e=>{const r=svg.getBoundingClientRect();const i=Math.max(0,Math.min(labels.length-1,Math.round((e.clientX-r.left-pad.l)/iw*(labels.length-1))));
+    cross.setAttribute('x1',X(i));cross.setAttribute('x2',X(i));cross.setAttribute('opacity',1);
+    const rows=[...series].sort((a,b)=>invert?a.values[i]-b.values[i]:b.values[i]-a.values[i]).map(s=>`<span style="display:inline-block;width:8px;height:8px;border-radius:2px;background:${css(TC[s.name])};margin-right:6px"></span>${s.name}: <b>${s.tipFmt?s.tipFmt(i):(fmt?fmt(s.values[i]):s.values[i])}</b>`).join('<br>');
+    showTip(`<b>${labels[i]}</b><br>${rows}`,e)};
+  hit.addEventListener('pointerenter',mv);hit.addEventListener('pointermove',mv);hit.addEventListener('pointerleave',()=>{cross.setAttribute('opacity',0);hideTip()});
+  if(legendId)document.getElementById(legendId).innerHTML=series.map(s=>`<span><i style="background:var(${TC[s.name]})"></i>${s.name}</span>`).join('');
+}
+
+/* lost (up) vs unsold (down) */
+function match(host){
+  host.innerHTML='';const H=240,pad={t:16,r:8,b:28,l:40};const W=Math.max(280,host.clientWidth);const svg=el('svg',{width:W,height:H,viewBox:`0 0 ${W} ${H}`},host);
+  const up=D.lost,dn=D.leftover;const m=Math.max(...up,...dn);const ticks=niceTicks(0,m,3);const top=ticks[ticks.length-1];
+  const ih=H-pad.t-pad.b,iw=W-pad.l-pad.r;const mid=pad.t+ih/2;const S=v=>ih/2*v/top;const bw=iw/P.length;
+  [-top,...ticks.slice(1).map(t=>-t).reverse().slice(1),0,...ticks.slice(1)].forEach(t=>{});
+  ticks.forEach(t=>{[1,-1].forEach(sg=>{if(t===0&&sg<0)return;const y=mid-sg*S(t);el('line',{x1:pad.l,x2:W-pad.r,y1:y,y2:y,stroke:css('--line'),'stroke-width':t===0?1.5:1},svg);const tx=el('text',{x:pad.l-6,y:y+4,'text-anchor':'end'},svg);tx.textContent=t})});
+  P.forEach((p,i)=>{const x=pad.l+i*bw+bw*.2,w=bw*.6;
+    const hu=S(up[i]),hd=S(dn[i]);
+    if(up[i])el('rect',{x,y:mid-hu,width:w,height:Math.max(1,hu-1),rx:3,fill:css('--t-blue')},svg);
+    if(dn[i])el('rect',{x,y:mid+1,width:w,height:Math.max(1,hd-1),rx:3,fill:css('--warn')},svg);
+    if(up[i]>=100){const t=el('text',{x:x+w/2,y:mid-hu-6,'text-anchor':'middle',class:'lab'},svg);t.textContent=up[i]}
+    const xl=el('text',{x:x+w/2,y:H-8,'text-anchor':'middle'},svg);xl.textContent=p;
+    const hit=el('rect',{x:pad.l+i*bw,y:pad.t,width:bw,height:ih,fill:'transparent'},svg);
+    hit.addEventListener('pointerenter',e=>showTip(`<b>${p}</b><br>Lost orders: <b>${up[i]}</b><br>Unsold cars: <b>${dn[i]}</b>`,e));hit.addEventListener('pointermove',moveTip);hit.addEventListener('pointerleave',hideTip)});
+}
+
+/* small multiples per car line */
+const LINES=['Image','Eco','Family','Low Cost'];
+const LINE_NOTE={'Image':'+$8,114 from P7 to P11','Eco':'Worst line in P4, best in P11','Family':'−$7,409 from P7 to P11','Low Cost':'Plants sold in P8'};
+function smalls(){const host=document.getElementById('c-lines');host.innerHTML='';
+  LINES.forEach(n=>{const box=document.createElement('div');box.style.minWidth='0';box.innerHTML=`<div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:baseline"><b>${n}</b><span class="note">${LINE_NOTE[n]}</span></div>`;const c=document.createElement('div');c.className='chart';box.appendChild(c);host.appendChild(box);
+    const v=D.lines[n].ebit;bars(c,{values:v,labels:P,H:170,labelAll:false,color:x=>x>=0?css('--good'):css('--bad'),fmt:(x,ax)=>ax?(Math.abs(x)>=1000?(x/1000)+'k':x):money(x),
+      tipFn:i=>`<b>${n} · ${P[i]}</b><br>EBIT: <b>${money(v[i])}</b><br>Orders ${D.lines[n].orders[i]}, sold ${D.lines[n].sales[i]}`,pad:{t:10,r:6,b:24,l:40}})})}
+
+function render(){
+  bars(document.getElementById('c-np'),{values:D.np.Red,labels:P,H:230,color:v=>v>=0?css('--good'):css('--bad'),fmt:(v,ax)=>ax?(Math.abs(v)>=1000?(v/1000)+'k':v):money(v),
+    tipFn:i=>`<b>${P[i]}</b><br>Net profit: <b>${money(D.np.Red[i])}</b><br>Rank that period: #${D.profitRank.Red[i]} of 5<br>Cumulative: ${money(D.cum.Red[i])}`});
+  lines(document.getElementById('c-rank'),{labels:P,invert:true,domain:[1,5],ticks:[1,2,3,4,5],fmt:(v,ax)=>'#'+v,legendId:'lg-rank',H:280,
+    series:TEAMS.map(t=>({name:t,values:D.scoreRank[t],emph:t==='Red',tipFmt:i=>'#'+D.scoreRank[t][i]+' (score '+D.score[t][i]+')'}))});
+  lines(document.getElementById('c-cum'),{labels:P,fmt:(v,ax)=>ax?(v===0?'0':(v/1000)+'k'):money(v),legendId:'lg-cum',H:320,
+    series:TEAMS.map(t=>({name:t,values:D.cum[t],emph:t==='Red'}))});
+  smalls();match(document.getElementById('c-match'));
+  bars(document.getElementById('c-hr'),{values:D.hr,labels:P,H:240,color:css('--t-purple'),fmt:(v,ax)=>ax?(v>=1000?(v/1000)+'k':v):'$'+v.toLocaleString('en-US'),
+    tipFn:i=>`<b>${P[i]}</b><br>HR &amp; Quality: <b>$${D.hr[i].toLocaleString('en-US')}</b><br>Net profit: ${money(D.np.Red[i])}`});
+}
+
+/* tables */
+table('t-np',['Period','Net profit','Rank that period','Cumulative','Revenue'],P.map((p,i)=>[p,money(D.np.Red[i]),'#'+D.profitRank.Red[i],money(D.cum.Red[i]),'$'+D.rev.Red[i].toLocaleString('en-US')]));
+table('t-rank',['Team',...P],TEAMS.map(t=>[t,...P.map((p,i)=>'#'+D.scoreRank[t][i]+' ('+D.score[t][i]+')')]));
+table('t-cum',['Team',...P],TEAMS.map(t=>[t,...D.cum[t].map(money)]));
+table('t-lines',['Line',...P],LINES.map(n=>[n,...D.lines[n].ebit.map(money)]));
+table('t-match',['',...P],[['Lost orders',...D.lost],['Unsold cars',...D.leftover]]);
+table('t-hr',['',...P],[['HR & Quality',...D.hr.map(v=>'$'+v.toLocaleString('en-US'))],['Net profit',...D.np.Red.map(money)]]);
+
+/* scorecard */
+const SC=[['Sales revenue',1,5],['Retained earnings',2,4],['ROCE',4,4],['Employee morale',1,2],['Share value',1,4],['CO2 (lowest)',1,1]];
+document.getElementById('score').innerHTML='<div class="h">Criterion</div><div class="h" style="text-align:center">Region 1</div><div class="h" style="text-align:center">Region 2</div>'+
+  SC.map(([k,a,b])=>`<div class="k">${k}</div><div class="c r${a}">#${a}</div><div class="c r${b}">#${b}</div>`).join('');
+
+/* period cards */
+const CARDS=[{"p": "P4", "phase": "Learn the market", "title": "Starting line", "status": "base", "did": ["Every team started with the same company: Region 1, all four car lines.", "Prices: $40 Low Cost, $60 Family, $65 Eco, $120 Image."], "why": ["This period was set by the game, not by us. It is the baseline every later decision is measured against."], "happened": ["Net profit −$302 for every team.", "Family was the strongest line (+$444 EBIT) and Image earned +$256.", "Eco lost $575 and Low Cost lost $228."], "worked": ["Family and Image already made money at the starting settings."], "didnt": ["Eco and Low Cost lost money before we changed anything."], "lesson": "Everyone starts equal, so every gap after this comes from decisions.", "ask": "Looking at these starting numbers, which line would you have bet on first, and why?"}, {"p": "P5", "phase": "Learn the market", "title": "First moves", "status": "mixed", "did": ["Raised Low Cost to $42 and Eco to $69.", "Pushed Image design to 165% appeal.", "Raised marketing on Low Cost (280 → 490), Eco (650 → 1,211) and Image (→ 1,932)."], "why": ["Lead the market on Image design.", "Charge more for Eco."], "happened": ["Net profit −$43 across both regions, the best of the five teams that period.", "Image had 88 buyers but only 67 cars. Low Cost had 64 buyers but only 51 cars.", "Eco design fell to 63% while Purple reached 189% and Yellow 134%."], "worked": ["Image design drew buyers: 88 orders, up from 60."], "didnt": ["Ran out of cars: 21 Image and 13 Low Cost sales lost.", "Eco design fell behind rivals."], "lesson": "Demand we create is wasted if we don't have the cars.", "ask": "When we spend to grow orders, how should we decide how many extra cars to build?"}, {"p": "P6", "phase": "Learn the market", "title": "First profit", "status": "good", "did": ["Image design to 191% and price to $126.", "HR & Quality raised sharply, from about $150 to $1,040.", "Cut Eco marketing (1,211 → 394) and Eco price to $63."], "why": ["Lower failure and quality costs.", "Keep the Image lead."], "happened": ["Net profit +$844 across both regions (+$394 in Region 1), #1 of 5 for the period.", "Image sold 85 of 97 orders and brought in $10.7k of revenue.", "Family was overbuilt: 42 cars left over."], "worked": ["Image became the money maker.", "The higher HR & Quality spending paid for itself."], "didnt": ["Still short on Image: 12 sales lost.", "Family overbuilt."], "lesson": "Match production to buyers, in both directions.", "ask": "Red raised HR & Quality from $150 to $1,040 and Green cut theirs from $1,500 to $296. Both swung to a profit. Can both be right? (from the professor's dashboard)"}, {"p": "P7", "phase": "Merger", "title": "Taking on Region 2", "status": "mixed", "did": ["Took on Region 2 with its Low Cost and Family plants.", "Grew the Eco plant to 150.", "Family Dealer Proximity went in at 4 (from 7) and Image Number of Models at 4 (from 7). Neither cut was in our plan."], "why": ["Save money.", "Build Eco capacity early."], "happened": ["Net profit +$1,364 across both regions. Region 1 had its best period yet (+$1,029).", "Red led all five teams on cumulative profit (+$1,863).", "Family buyers halved (95 → 48), the plant ran at 19%, and Family lost $419.", "Image design appeal fell from 191% to 106%."], "worked": ["Image still earned +$1,755.", "Failure rates dropped.", "Region 2 Low Cost sold all 135 cars."], "didnt": ["The two slider entry mistakes cost us half our Family buyers.", "The Eco plant was half empty: 48 sold, 50 left over."], "lesson": "Check every slider in MEGA against the plan before submitting.", "ask": "Two cuts nobody planned went into MEGA. Where in our process should they have been caught, and by whom?"}, {"p": "P8", "phase": "The big bet", "title": "Selling three plants", "status": "bad", "did": ["Sold both Low Cost plants and the Region 1 Family plant.", "Eco design blitz (102% → 112%) at $62.", "Image at $137 with design back up to 159%.", "Region 2 Family: marketing up (648 → 944), price $58, plant grown to 221."], "why": ["Leave crowded markets.", "Go all in where rivals are weak: Eco in Region 1 and Family in Region 2."], "happened": ["Net profit −$3,153, mostly the planned plant-sale charges. #4 of 5 for the period, and we dropped from #1 to #3 on cumulative profit.", "Blue, Yellow and Green all sold their Eco plants the same period.", "Eco had 111 buyers but only 74 cars. Low Cost was left with 141 cars it couldn't sell."], "worked": ["Image sold 91 of 91 and earned +$1,764.", "Region 2 Family sold 78, the most in Region 2.", "We read the Eco exit right."], "didnt": ["The Eco plant ran at 17% and lost 37 sales (about $2,300).", "Low Cost sliders and marketing were cut while we still had cars to sell.", "Family slider increases weren't entered, and the Region 2 Family facility went in at $6,000 instead of $552."], "lesson": "Keep supporting a line until its last car is sold. When we lead a market, build to full capacity.", "ask": "Our Family plant ran at 18%, with each car costing $61.50 against a $60 price. What is a mostly empty plant costing us? (from the professor's dashboard)"}, {"p": "P9", "phase": "Lead our markets", "title": "Own Eco, fill Family", "status": "mixed", "did": ["Eco at $69, build all 163, plant to 210.", "Region 2 Family: build 115 at $56, Consumption 4 → 6, Dealer Proximity 7 → 8, facility $552.", "Left Region 1 Family. Image Novelty 7 → 8, hold $137, build 80.", "Sold the 141 leftover Low Cost cars at $37 (Region 1) and $28 (Region 2).", "Repaid $4,000 of Region 1 debt."], "why": ["Eco buyers were steady at about 265, only Purple was left, and buyers chose us 111 to 41 in P8.", "Region 2 Family buyers grew 13% and rivals had about 280 cars for about 355 buyers.", "We chose not to ship 60 Family cars into a crowded Region 1 market at about $17 margin a car."], "happened": ["Net profit +$525 (#2 of 5), against about +$5.6k EBIT expected.", "Eco sold 104 at $69 for +$1,260 EBIT, but 60 cars went unsold.", "Image sold 91 at $137 (+$1,105). Blue sold 127 at $150 and earned +$3,790.", "Region 2 Family sold 117, the most in the region, but lost $1,166: marketing ($1,671) ate nearly all gross profit ($1,727).", "Region 2 Low Cost took 352 orders but sold only 113. Region 2 HR jumped from $597 to $1,600, which wasn't planned."], "worked": ["Eco became our best line and we owned the market.", "Region 2 Family led the region on volume.", "Low Cost stock was cleared and Region 1 swung back to profit."], "didnt": ["Family marketing ate the whole margin.", "Selling the Low Cost plants gave up Blue's most profitable non-Image line.", "Eco overbuilt by 60 cars, and the Region 2 HR jump was unplanned."], "lesson": "Winning on volume isn't winning on profit. Build to buyers, not to capacity.", "ask": "We took 352 Low Cost orders in Region 2 but could sell only 113. What were we choosing not to serve, and why? (from the professor's dashboard)"}, {"p": "P10", "phase": "Recession", "title": "Chasing Blue", "status": "bad", "did": ["Eco to $72, with the plant expanded to 210.", "Image to $145. Region 2 Family to $58.", "HR & Quality at $2,500 in each region ($5,000 total).", "Region 2 debt rose from $6,700 to $9,146."], "why": ["Blue was about $5,000 ahead and a recession was expected.", "Plan: build fewer Eco cars and market more, cut Region 2 Family marketing toward Blue's level, and consider rebuilding Low Cost."], "happened": ["Net profit −$1,701, #4 of 5 for the period.", "Eco filled all 124 orders at $72, but EBIT was only +$17: the bigger plant ran at 38%, pushing the cost per car to $39.", "Image sold 100 of 115 orders at $145 (+$1,756).", "Region 2 Family sold 115 of 158 orders (43 lost) and lost $3,145, including $2,500 of HR.", "Blue spent $1,350 on HR in total and earned +$5,093."], "worked": ["Eco and Image filled every order they had cars for.", "Red was #1 or #2 on CO2 in every line."], "didnt": ["Built too few Family cars for the orders we had.", "The Eco expansion sat mostly empty.", "HR & Quality at $5,000 turned a small profit into a loss."], "lesson": "Fixed costs punish unused capacity, and spending that pays back later is worth nothing near the end of the game.", "ask": "HR spending protected morale but cost $5,000 in one period. How should we weigh a value like \"respect for our people\" against that period's profit?", "note": "Our P10 entries weren't written down, so the decisions above are read from the dashboard results."}, {"p": "P11", "phase": "Final decision", "title": "Run the checklist", "status": "good", "did": ["Image $145 → $150. Region 2 Family $58 → $60. Eco held at $72 with a full plant (167).", "All facility investment set to 0.", "Repaid $5,000 of Region 1 debt.", "Region 2 HR & Quality cut from $2,500 to $1,500. Region 1 held at $2,500.", "No slider changes, no plant sales, no new loans. Entered from a screen-by-screen checklist, with screenshots checked before submitting."], "why": ["New plant investment only pays off after the game ends.", "Cash isn't scored, so paying down debt saves interest.", "Image had 115 orders for 94 cars, so we could charge more. Blue was already at $150."], "happened": ["Net profit +$2,872, our best period, #3 of 5 for the period.", "Beat our own forecast: Region 1 EBIT +$3,703 (forecast +$2.6k to +$3k) and revenue $33,414 (forecast $31k to $32k).", "Eco filled all 147 orders and earned +$1,998. The full plant cut the cost per car from $39 to $29.60.", "Region 2 Family sold 143 of 152 at 95% plant use, cutting its loss from $3,145 to $478.", "Total debt fell to $12,254, the lowest of any team. Region 1 finished #1 on revenue, morale, share value and CO2."], "worked": ["Prices, HR and the debt repayment show up in the results as planned.", "Full plants brought unit costs down.", "Finished #2 overall on the dashboard's score."], "didnt": ["Region 2 still lost money (−$773 net).", "Region 2 finished near the bottom on ROCE and share value.", "Image left 21 orders unfilled at a full plant."], "lesson": "A clear checklist and full plants turned our final period into our best.", "ask": "If we had used this checklist from P7 on, which of our losses would it have prevented?"}];
+document.getElementById('cards').innerHTML=CARDS.map((c,ix)=>{const i=P.indexOf(c.p);
+  const pill={good:'✓ Worked',bad:'✕ Didn\'t work',mixed:'◐ Mixed',base:'Baseline'}[c.status];
+  const li=a=>'<ul>'+a.map(x=>'<li>'+x+'</li>').join('')+'</ul>';
+  return `<article class="period" id="${c.p.toLowerCase()}">
+  <div class="p-head"><span class="p-num">${c.p}</span><div class="p-title"><span class="eyebrow">${c.phase}</span><h3>${c.title}</h3></div><span class="pill ${c.status}">${pill}</span></div>
+  <div class="stats">
+    <div class="stat"><span class="k">Net profit</span><span class="v ${D.np.Red[i]>=0?'pos':'neg'}">${money(D.np.Red[i])}</span></div>
+    <div class="stat"><span class="k">Profit rank</span><span class="v">#${D.profitRank.Red[i]} <small style="font-size:.9rem;color:var(--muted)">of 5</small></span></div>
+    <div class="stat"><span class="k">Overall rank</span><span class="v">#${D.scoreRank.Red[i]} <small style="font-size:.9rem;color:var(--muted)">score ${D.score.Red[i]}</small></span></div>
+    <div class="stat"><span class="k">Cumulative</span><span class="v ${D.cum.Red[i]>=0?'pos':'neg'}">${money(D.cum.Red[i])}</span></div>
+  </div>
+  <div class="p-body">
+    <div class="blk"><span class="k">What we decided</span>${li(c.did)}</div>
+    <div class="blk"><span class="k">Why</span>${li(c.why)}</div>
+    <div class="blk" style="grid-column:1/-1"><span class="k">What happened</span>${li(c.happened)}</div>
+    <div class="wd"><div class="box ok"><span class="k">✓ Worked</span>${li(c.worked)}</div><div class="box no"><span class="k">✕ Didn't</span>${li(c.didnt)}</div></div>
+    <div class="lesson"><span class="eyebrow">Lesson</span><p>${c.lesson}</p></div>
+    <div class="ask"><span class="eyebrow">Discuss</span><p>${c.ask}</p></div>
+    ${c.note?`<p class="note" style="grid-column:1/-1">${c.note}</p>`:''}
+  </div></article>`}).join('');
+
+render();
+let rt;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(render,120)});
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',render);
+new MutationObserver(render).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+</script>
+
+</body>
+</html>
